@@ -43,6 +43,8 @@ body{font-family:ui-monospace,Menlo,"Courier New",monospace;color:#fff;display:f
  background:linear-gradient(#d0423a,#8f2420);box-shadow:0 4px 0 #3b0c09;touch-action:manipulation}
 .menu button.alt{background:linear-gradient(#3b2a5c,#24173c);box-shadow:0 4px 0 #120a20;font-size:15px}
 .hs{color:#ffd23a;font-weight:800;margin:10px 0}
+.nameIn{display:block;width:100%;margin:10px 0 4px;padding:14px;border:2px solid #c9a14a;border-radius:14px;background:#0b0614;color:#ffd23a;font:900 22px ui-monospace,Menlo,monospace;text-align:center;letter-spacing:2px;text-transform:uppercase;-webkit-user-select:text;user-select:text;outline:none}
+.nameIn:focus{box-shadow:0 0 0 3px #ffd23a55}
 .tiny{font-size:11px;color:#aab;margin-top:12px;line-height:1.4}
 .howto{text-align:left;font-size:13px;line-height:1.45;background:#0006;border-radius:12px;padding:12px 14px;margin:8px 0}
 .howto b{color:#ffd23a}
@@ -163,6 +165,14 @@ const FIGHTERS=[
   quote:'"The mountain does not move. You do — or you sleep."',tip:'He bobs and weaves: punches only land when he\'s CENTERED or right after he throws. The side he dips to is the hook side. Deep crouch + RED glow = RISING UPPERCUT — instant KO. Dodge it, then unload!'}
 ];
 
+/* ---------------- player name ---------------- */
+const DEFAULT_NAME='KID MONTOYA';
+function cleanName(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,12).trim();}
+function escHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let playerName=cleanName(store.get('kk_name',''))||'';
+const pName=()=>playerName||DEFAULT_NAME;
+function trunkName(){const w=pName().split(' ');return w[w.length-1].slice(0,8);}
+
 /* ---------------- state ---------------- */
 const game={mode:'title',prev:null,time:0,fi:0,round:1,clock:180,roundIntro:0,score:0,fightStartScore:0,hi:store.get('kk_hiscore',0),
   shake:0,flash:0,flashC:'#fff',banner:null,popups:[],parts:[],headMode:false,stats:null,pPts:0,oPts:0,
@@ -202,7 +212,7 @@ function afterRound(){
   p.stamina=20;p.tired=false;game.kdRoundO=0;game.kdRoundP=0;
   const F=opp.F;
   showOverlay(`<div class="panel"><div class="big">ROUND ${game.round} OVER</div>
-   <div class="stats">Points — KID ${game.pPts} : ${game.oPts} ${F.short}<br>Score ${game.score}</div>
+   <div class="stats">Points — ${escHtml(pName())} ${game.pPts} : ${game.oPts} ${F.short}<br>Score ${game.score}</div>
    <div class="howto"><b>CORNER:</b> ${F.tip}</div>
    <div class="menu"><button id="oNext">ROUND ${game.round+1} ▶</button></div></div>`);
   game.round++;game.clock=180;
@@ -212,7 +222,7 @@ function fightWon(method){
   game.mode='ko';game.endT=0;game.result={win:true,method};opp.st=method==='DECISION'?'idle':'ko';p.st='idle';
   let bonus=method==='KO'?1000+Math.floor(game.clock)*5+(3-game.round)*500:method==='TKO'?800+(3-game.round)*400:300;
   bonus=Math.round(bonus*(1+game.fi*.5));addScore(bonus);game.result.bonus=bonus;
-  banner(method==='KO'?'K.O.!':method==='TKO'?'T.K.O.!':'DECISION!',method==='DECISION'?'KID MONTOYA WINS':'',"#ffd23a",2.6);
+  banner(method==='KO'?'K.O.!':method==='TKO'?'T.K.O.!':'DECISION!',method==='DECISION'?pName()+' WINS':'',"#ffd23a",2.6);
   Snd.bell(3);Snd.crowd(3,.25);game.excite=3;
 }
 function fightLost(method){
@@ -233,7 +243,7 @@ function showResult(){
   }else if(r.win){
     Snd.fanfare();const nh=saveHi();
     showOverlay(`<div class="panel"><div class="logo" style="font-size:36px">NEW CHAMPION!</div>
-     <div class="sub">KID MONTOYA TOPPLED IRON MOUNTAIN BY ${r.method}</div>${statHtml}
+     <div class="sub">${escHtml(pName())} TOPPLED IRON MOUNTAIN BY ${r.method}</div>${statHtml}
      <div class="hs">${nh?'★ NEW HIGH SCORE! ★':'HIGH SCORE '+game.hi}</div>
      <div class="menu"><button id="oAgain">DEFEND THE BELT (PLAY AGAIN)</button><button class="alt" id="oTitle">TITLE</button></div></div>`);
     bindO('oAgain',()=>{game.score=0;startIntro(0);});bindO('oTitle',toTitle);
@@ -258,13 +268,25 @@ function bindO(id,fn){const el=document.getElementById(id);if(el)el.addEventList
 function showTitle(){
   const standalone=window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
   showOverlay(`<div class="panel"><div class="logo">KNOCKOUT<br>KID</div><div class="belt"><i></i><b>★</b><i></i></div><div class="sub">ROAD TO THE BELT</div>
-   <div class="menu"><button id="oStart">START CAREER</button><button class="alt" id="oHow">HOW TO PLAY</button>
+   <div class="menu"><button id="oStart">START CAREER</button><button class="alt" id="oName">FIGHTER: ${escHtml(pName())} ✎</button><button class="alt" id="oHow">HOW TO PLAY</button>
    <button class="alt" id="oSnd">SOUND: ${Snd.muted?'OFF':'ON'}</button></div>
    <div class="hs">HIGH SCORE ${game.hi}</div>
-   <div class="tiny">Kid Montoya vs. Rusty Bolts → Viper Vance → champion IRON MOUNTAIN.${standalone?'':'<br>Tip: Share ▸ Add to Home Screen for fullscreen play.'}</div></div>`);
-  bindO('oStart',()=>{game.score=0;startIntro(0);});
+   <div class="tiny">${escHtml(pName())} vs. Rusty Bolts → Viper Vance → champion IRON MOUNTAIN.${standalone?'':'<br>Tip: Share ▸ Add to Home Screen for fullscreen play.'}</div></div>`);
+  bindO('oStart',()=>{if(!store.get('kk_name',''))showNameEntry(()=>{game.score=0;startIntro(0);});else{game.score=0;startIntro(0);}});
+  bindO('oName',()=>showNameEntry(showTitle));
   bindO('oHow',showHow);
   bindO('oSnd',()=>{Snd.setMuted(!Snd.muted);showTitle();});
+}
+function showNameEntry(next){
+  showOverlay(`<div class="panel"><div class="logo" style="font-size:34px">NAME YOUR<br>FIGHTER</div><div class="belt"><i></i><b>★</b><i></i></div>
+   <div class="sub">WHAT DOES THE ANNOUNCER CALL YOU?</div>
+   <form id="oNameF" autocomplete="off"><input id="oNameI" class="nameIn" type="text" maxlength="12" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${DEFAULT_NAME}" value="${escHtml(playerName||DEFAULT_NAME)}">
+   <div class="tiny" style="margin-top:2px">Up to 12 letters, numbers or spaces. Leave blank for ${DEFAULT_NAME}.</div>
+   <div class="menu"><button id="oNameOk" type="submit">LET'S FIGHT ▶</button></div></form></div>`);
+  const inp=document.getElementById('oNameI'),f=document.getElementById('oNameF');
+  inp.addEventListener('input',()=>{const c=inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'').slice(0,12);if(c!==inp.value)inp.value=c;});
+  inp.addEventListener('focus',()=>inp.select());
+  f.addEventListener('submit',e=>{e.preventDefault();Snd.init();playerName=cleanName(inp.value)||DEFAULT_NAME;store.set('kk_name',playerName);inp.blur();next();});
 }
 function showHow(){
   game.mode='howto';
@@ -1004,7 +1026,7 @@ function drawPlayerBody(){
   // waistband with name
   poly([x-30,289+y,x+30,289+y,x+30.5,299+y,x-30.5,299+y],'#0d2a5c',O);
   R(x-29.5,289.6+y,59,1.2,'#ffd23a');R(x-29.5,297+y,59,1.2,'#ffd23a');
-  T('MONTOYA',x,293.8+y,6.5,'#ffd23a','center',false);
+  T(trunkName(),x,293.8+y,6.5,'#ffd23a','center',false);
   // arms
   const arm=(sh,g,sd)=>{const ex=(sh.x+g.x)/2+(g.x<px?-6:6),ey=(sh.y+g.y)/2+8;
     limb(sh.x,sh.y,ex,ey,7.4,6.4,S,M,L);limb(ex,ey,g.x,g.y+6,6.4,5.4,S,M,L);
@@ -1039,7 +1061,7 @@ function bar(x,y,w,h,v,c,rev){
 function hpColor(v){return v>.5?'#3ad65a':v>.25?'#f0c020':'#ff4a3a';}
 function drawHUD(){
   ctx.fillStyle=grads().hud;ctx.fillRect(0,0,W,40);R(0,39,W,1,'#c9a14a');R(0,40,W,.8,'#000');
-  T('KID MONTOYA',4,7,7,'#9fd8ff','left');bar(4,12,90,8,p.hp/100,hpColor(p.hp/100));
+  T(pName(),4,7,7,'#9fd8ff','left');bar(4,12,90,8,p.hp/100,hpColor(p.hp/100));
   T(opp.F.short,236,7,7,'#ff9a8a','right');bar(146,12,90,8,opp.hp/100,hpColor(opp.hp/100),true);
   rrect(100,2,40,26,4);ctx.fillStyle='#120a1e';ctx.fill();ctx.strokeStyle='#c9a14a';ctx.lineWidth=.8;ctx.stroke();
   const c=Math.max(0,Math.ceil(game.clock)),mm=Math.floor(c/60),ss=c%60;
@@ -1089,7 +1111,7 @@ function drawIntro(){
   T(F.nick,120,y+46,8,'#fff');
   T('FROM '+F.from+'   RECORD '+F.record,120,y+60,7,'#ccc');
   T(F.quote,120,y+76,7,'#ff9a8a');
-  T('vs KID MONTOYA (0-0)',120,y+92,8,'#9fd8ff');
+  T('vs '+pName()+' (0-0)',120,y+92,8,'#9fd8ff');
   if(Math.floor(game.time*3)%2)T('TAP ANY BUTTON TO FIGHT',120,y+110,8,'#fff');
 }
 
@@ -1124,6 +1146,7 @@ document.addEventListener('touchmove',e=>{if(!ov.contains(e.target))e.preventDef
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
   if(e.repeat)return;Snd.init();const k=e.key;
   if(k==='ArrowUp'){keysDown.up=true;e.preventDefault();}
   else if(k==='ArrowLeft'){doAction('dodgeL');e.preventDefault();}
